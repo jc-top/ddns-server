@@ -107,6 +107,16 @@ docker run -d --name ddns-server -p 3000:3000 ddns/ddns-server:local
 
 镜像仓库名 `IMAGE_NAME` 已写死在 workflow 的 `env` 中（`ddns-server`，与仓库同名），最终镜像地址为：`<ACR_REGISTRY>/<ACR_NAMESPACE>/ddns-server:<tag>`。
 
+#### 登录失败（`unauthorized: authentication required`）排查
+
+该报错表示 ACR 拒绝了实际发送的凭证（用户名或密码不对 / 密码为空），不是网络或域名问题：
+
+1. 登录 ACR 控制台 → 个人版实例 → 仓库管理 → 访问凭证，复制页面上的完整 `docker login` 命令确认用户名与实例域名完全一致。
+2. `ACR_PASSWORD` 必须是该用户在“访问凭证”页面单独设置的**固定密码**（不是阿里云登录密码）；RAM 子账号（如 `acr@<账号ID>`）需用自己的账号登录控制台单独设置，主账号设置的密码对子账号无效。
+3. 确认 `ACR_PASSWORD` 建在 **Secrets** 页而不是 Variables 页，且 Organization Secret 的 Repository access 已勾选本仓库（未授权时解析为空字符串）。
+4. 重新保存时不要带首尾空格或换行（workflow 中的 `Validate ACR configuration` 步骤会提前拦截空值和空白字符）。
+5. 可先本地验证：`docker login --username=<ACR_USERNAME> <ACR_REGISTRY>`，成功则说明凭证本身正确，只需排查 GitHub Secret 配置。
+
 ### Webhook 请求格式
 
 推送成功后，`deploy` job 会发送如下请求：
